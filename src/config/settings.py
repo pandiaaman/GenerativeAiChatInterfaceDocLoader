@@ -36,8 +36,9 @@ class Config:
     OPENAI_TEMPERATURE = 0.7
 
     # ---- Document processing ---------------------------------------------
-    # NOTE: Vercel Hobby plan limits request bodies to ~4.5 MB.
-    MAX_FILE_SIZE = int(os.getenv('MAX_FILE_SIZE', str(4 * 1024 * 1024)))  # 4 MB
+    # Default 10 MB. Lower via env var when deploying to platforms with
+    # request-body caps (e.g. Vercel Hobby ≈ 4.5 MB).
+    MAX_FILE_SIZE = int(os.getenv('MAX_FILE_SIZE', str(10 * 1024 * 1024)))
     ALLOWED_EXTENSIONS = {'pdf'}
     CHUNK_SIZE = 1000        # characters per chunk (approx)
     CHUNK_OVERLAP = 200      # character overlap between adjacent chunks

@@ -1,0 +1,43 @@
+# Render Blueprint — one-click deploys via "New → Blueprint" pointing at this repo.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: genai-chat
+    runtime: python
+    plan: free
+    region: oregon
+    branch: master
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: gunicorn 'src.backend.api.app:app' --workers 2 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true       # Render generates a strong random value
+      - key: OPENAI_API_KEY
+        sync: false               # Set in dashboard
+      - key: PINECONE_API_KEY
+        sync: false               # Set in dashboard
+      - key: PINECONE_INDEX_NAME
+        value: chatbot-index
+      - key: PINECONE_CLOUD
+        value: aws
+      - key: PINECONE_REGION
+        value: us-east-1
+      - key: OPENAI_CHAT_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: MAX_VECTORS
+        value: "5000"
+      - key: MAX_DOCUMENTS_PER_SESSION
+        value: "10"
+      - key: MAX_CHAT_REQUESTS_PER_SESSION
+        value: "50"
+      - key: MAX_CHUNKS_PER_DOCUMENT
+        value: "500"
+      - key: MAX_FILE_SIZE
+        value: "10485760"          # 10 MB — Render has no body-size cap
