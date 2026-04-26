@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GenAI Chat Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body class="bg-gray-100 h-screen flex">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="bg-white w-80 flex-shrink-0 border-r border-gray-300 sidebar-transition mobile-sidebar lg:transform-none">
+        <div class="p-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-800 flex items-center">
+                <i class="fas fa-robot text-blue-600 mr-2"></i>
+                GenAI Chat Interface
+            </h2>
+        </div>
+
+        <div class="p-4 border-b border-gray-200">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Upload PDF Document</label>
+                <input type="file" id="pdfUpload" accept=".pdf" class="hidden" />
+                <button id="pdfUploadButton"
+                        class="flex items-center px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm">
+                    <i class="fas fa-upload mr-2"></i> Choose PDF
+                </button>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Wikipedia URL</label>
+                <div class="flex">
+                    <input type="url" id="wikipediaUrl" placeholder="https://en.wikipedia.org/wiki/..."
+                           class="flex-1 px-3 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                    <button id="wikiSubmitButton"
+                            class="px-3 py-2 bg-green-600 text-white rounded-r-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 border-b border-gray-200">
+            <h3 class="text-sm font-medium text-gray-700 mb-2">Loaded Documents</h3>
+            <div id="documentsList" class="space-y-2 max-h-40 overflow-y-auto">
+                <p class="text-sm text-gray-500">No documents loaded yet.</p>
+            </div>
+        </div>
+
+        <div id="quotaPanel" class="p-4 border-b border-gray-200 text-xs text-gray-600 space-y-2 hidden">
+            <h3 class="text-sm font-medium text-gray-700">Free-tier usage</h3>
+            <div>
+                <div class="flex justify-between"><span>Documents</span><span id="quotaDocsLabel">–</span></div>
+                <div class="w-full bg-gray-200 rounded h-1.5 mt-1"><div id="quotaDocsBar" class="bg-blue-500 h-1.5 rounded" style="width:0%"></div></div>
+            </div>
+            <div>
+                <div class="flex justify-between"><span>Vectors</span><span id="quotaVectorsLabel">–</span></div>
+                <div class="w-full bg-gray-200 rounded h-1.5 mt-1"><div id="quotaVectorsBar" class="bg-blue-500 h-1.5 rounded" style="width:0%"></div></div>
+            </div>
+            <div>
+                <div class="flex justify-between"><span>Chat messages</span><span id="quotaChatLabel">–</span></div>
+                <div class="w-full bg-gray-200 rounded h-1.5 mt-1"><div id="quotaChatBar" class="bg-blue-500 h-1.5 rounded" style="width:0%"></div></div>
+            </div>
+            <div id="quotaWarning" class="hidden text-red-600 font-medium pt-1"></div>
+        </div>
+
+        <div class="p-4">
+            <button id="clearConversationButton"
+                    class="w-full px-3 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors text-sm mb-2">
+                <i class="fas fa-trash mr-2"></i> Clear Conversation
+            </button>
+            <button id="healthCheckButton"
+                    class="w-full px-3 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm">
+                <i class="fas fa-heart mr-2"></i> Health Check
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="flex-1 flex flex-col">
+        <header class="bg-white border-b border-gray-300 p-4 flex items-center justify-between">
+            <div class="flex items-center">
+                <button id="sidebarToggleButton" class="lg:hidden mr-3 text-gray-600 hover:text-gray-800">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="text-xl font-semibold text-gray-800">Chat with Your Documents</h1>
+            </div>
+            <div id="connectionStatus" class="flex items-center text-sm">
+                <span class="w-2 h-2 bg-yellow-500 rounded-full mr-2"></span>
+                <span class="text-gray-600">Checking connection…</span>
+            </div>
+        </header>
+
+        <section class="flex-1 overflow-y-auto p-4" id="chatContainer">
+            <div id="chatMessages" class="space-y-4">
+                <div class="chat-message flex items-start space-x-3">
+                    <div class="flex-shrink-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-robot text-white text-sm"></i>
+                    </div>
+                    <div class="flex-1 bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+                        <div class="message-content">
+                            <p>👋 Welcome! I can answer questions grounded in:</p>
+                            <ul>
+                                <li>PDF documents you upload</li>
+                                <li>Wikipedia articles you paste a URL for</li>
+                            </ul>
+                            <p>Add a source on the left, then ask away.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="border-t border-gray-300 bg-white p-4">
+            <div class="flex space-x-2">
+                <input type="text" id="messageInput" placeholder="Ask anything about your loaded documents…"
+                       class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                <button id="sendButton"
+                        class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <div id="loadingModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
+            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+            <span class="text-gray-700">Processing…</span>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
